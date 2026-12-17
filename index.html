@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hexfront prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Bodoni+Moda:ital,wght@0,700;1,700&family=Chakra+Petch:wght@500;600;700&family=UnifrakturCook:wght@700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: grim imperial war office: brass, soot and a little occult
+   IDEA: a Napoleonic campaign table rebuilt by a steam-age war machine: engraved map, star forts, regimental standards, chrome plates, thorned sigils
+   PICTURE: the map in a brass frame: dark engraved land, star-fort cities, metal army plates, sigil standards across the top
+   COLOUR and TYPE: soot black, gunmetal, tarnished brass, oxblood; cobalt, gilt, violet, verdigris rivals; UnifrakturCook title, Bodoni Moda headings, Chakra Petch data, Barlow body
+   LAYOUT: command bar with standards, map wide in a brass frame, dispatch column right; stacks under 900px */
+:root{color-scheme:dark;--bg:#0c0d0e;--panel:#17181a;--line:#3b362e;--ink:#ebe4d3;--mute:#9d968a;--brass:#b8945a;--brass2:#e6c98f;--red:#b8352a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;background:radial-gradient(ellipse 90% 60% at 50% -10%,#2b2620 0,transparent 70%),linear-gradient(rgba(184,148,90,.035) 1px,transparent 1px) 0 0/40px 40px,linear-gradient(90deg,rgba(184,148,90,.035) 1px,transparent 1px) 0 0/40px 40px,var(--bg)}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;opacity:.09;mix-blend-mode:overlay;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");z-index:9}
+.top{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:10px 26px;padding:16px max(2vw,14px) 14px;background:linear-gradient(180deg,#1b1a18,#0f1011);border-bottom:1px solid var(--brass);box-shadow:0 1px 0 rgba(230,201,143,.12),0 10px 26px rgba(0,0,0,.6)}
+.top::after{content:"";position:absolute;left:50%;bottom:-10px;width:170px;height:20px;transform:translateX(-50%);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 20'%3E%3Cg fill='none' stroke='%23b8945a' stroke-width='1' stroke-linecap='round'%3E%3Cpath d='M2 10H46M114 10H158'/%3E%3Cpath d='M80 1V19M80 4C74 8 70 9 62 10C70 11 74 12 80 16M80 4C86 8 90 9 98 10C90 11 86 12 80 16'/%3E%3Cpath d='M62 10C55 5 49 4 42 6M98 10C105 5 111 4 118 6M62 10C55 15 49 16 42 14M98 10C105 15 111 16 118 14'/%3E%3Cpath d='M42 6L30 10L42 14M118 6L130 10L118 14M80 1L77 6M80 1L83 6'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat;pointer-events:none;filter:drop-shadow(0 0 3px #000)}
+h1{font:700 44px/1 UnifrakturCook,'Bodoni Moda',serif;margin:0;background:linear-gradient(180deg,#f6e3b4 10%,#b8945a 55%,#6b522c);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 #000)}
+h1 small{display:block;font:500 11px/1.4 'Chakra Petch',monospace;color:var(--mute);-webkit-text-fill-color:var(--mute);margin-top:2px}
+.stat{font:600 17px 'Chakra Petch',sans-serif;display:flex;align-items:center;gap:10px}
+.stat .lbl{color:var(--mute);font-weight:500}
+.pips{display:flex;gap:4px;min-height:11px}.pip{width:10px;height:10px;transform:rotate(45deg);border:1.5px solid var(--brass2)}.pip.on{background:var(--brass2);box-shadow:0 0 5px rgba(230,201,143,.7)}
+.bans{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:flex-end}
+.ban{display:grid;justify-items:center;gap:1px;min-width:66px;opacity:.72;transition:transform .2s,opacity .2s;transform-origin:50% 100%}
+.ban img{height:46px;width:auto;filter:drop-shadow(0 2px 3px rgba(0,0,0,.7))}
+.ban b{font:700 15px/1.1 'Bodoni Moda',serif}.ban small{font:500 11.5px/1.2 'Chakra Petch',sans-serif;color:var(--mute)}
+.ban.cur{transform:scale(1.14);opacity:1}.ban.cur img{filter:drop-shadow(0 0 9px var(--c))}
+.ban.dead{opacity:.25}.ban.dead b{text-decoration:line-through}
+@media(prefers-reduced-motion:reduce){.ban{transition:none}}
+@media(max-width:600px){.ban{min-width:52px}.ban img{height:34px}.ban b{font-size:13px}h1{font-size:36px}}
+.sp{flex:1}
+.btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{min-height:44px;padding:0 18px;border-radius:5px;border:1px solid #5a5244;background:linear-gradient(180deg,#3b3a37,#1f1f20 55%,#151516);color:var(--ink);font:600 15px 'Chakra Petch',sans-serif;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 2px 6px rgba(0,0,0,.55)}
+.btn:hover{border-color:var(--brass)}.btn:focus-visible,.chk input:focus-visible{outline:3px solid var(--brass2);outline-offset:2px}
+.btn:disabled{opacity:.38;cursor:default}
+.btn.go{background:linear-gradient(180deg,#c9483a,#8c2319 60%,#5f160f);border-color:#d8a96b;color:#fff3dc}
+.btn.sm{min-height:40px;padding:0 14px;margin-top:6px}
+.chk{display:flex;align-items:center;gap:6px;color:var(--mute);font:500 14px 'Chakra Petch',sans-serif;min-height:44px;cursor:pointer}
+.chk input{width:18px;height:18px;accent-color:var(--brass)}
+.game{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:16px;padding:28px max(1.5vw,12px) 16px;max-width:1720px;margin:0 auto}
+.wrap{position:relative;overflow-x:auto;border-radius:4px;background:#132028;border:1px solid var(--brass);box-shadow:0 0 0 4px #0c0d0e,0 0 0 5px rgba(184,148,90,.5),0 20px 44px rgba(0,0,0,.75)}
+.wrap::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(5,5,6,.5))}
+#map{display:block;width:100%;min-width:720px;height:auto;cursor:pointer;user-select:none}
+.game>section{position:relative}.game>section::before{content:"";position:absolute;left:50%;top:-21px;width:230px;height:18px;transform:translateX(-50%);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 20'%3E%3Cg fill='none' stroke='%23b8945a' stroke-width='1' stroke-linecap='round'%3E%3Cpath d='M2 10H46M114 10H158'/%3E%3Cpath d='M80 1V19M80 4C74 8 70 9 62 10C70 11 74 12 80 16M80 4C86 8 90 9 98 10C90 11 86 12 80 16'/%3E%3Cpath d='M62 10C55 5 49 4 42 6M98 10C105 5 111 4 118 6M62 10C55 15 49 16 42 14M98 10C105 15 111 16 118 14'/%3E%3Cpath d='M42 6L30 10L42 14M118 6L130 10L118 14M80 1L77 6M80 1L83 6'/%3E%3C/g%3E%3C/svg%3E") center/190px 18px no-repeat;z-index:2;pointer-events:none}
+.legend{color:var(--mute);font:500 12.5px/1.6 'Chakra Petch',sans-serif;margin:12px 2px 0}
+.side{display:flex;flex-direction:column;gap:14px}
+.card{position:relative;background:linear-gradient(180deg,#1c1d1f,#121314);border:1px solid #3b362e;border-radius:6px;padding:16px 18px;box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 10px 26px rgba(0,0,0,.55)}
+.card::before{content:"";position:absolute;inset:3px;border:1px solid rgba(184,148,90,.16);border-radius:4px;pointer-events:none}
+.card h2,details summary{font:700 20px/1.15 'Bodoni Moda',serif;color:var(--brass2);margin:0}
+.card h2::after{content:"";display:block;height:14px;margin:6px 0 8px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 20'%3E%3Cg fill='none' stroke='%23b8945a' stroke-width='1' stroke-linecap='round'%3E%3Cpath d='M2 10H46M114 10H158'/%3E%3Cpath d='M80 1V19M80 4C74 8 70 9 62 10C70 11 74 12 80 16M80 4C86 8 90 9 98 10C90 11 86 12 80 16'/%3E%3Cpath d='M62 10C55 5 49 4 42 6M98 10C105 5 111 4 118 6M62 10C55 15 49 16 42 14M98 10C105 15 111 16 118 14'/%3E%3Cpath d='M42 6L30 10L42 14M118 6L130 10L118 14M80 1L77 6M80 1L83 6'/%3E%3C/g%3E%3C/svg%3E") left center/112px 14px no-repeat;opacity:.85}
+#info{min-height:150px}#info p{margin:0 0 6px}#info .big{font:700 23px/1.15 'Bodoni Moda',serif;color:var(--brass2)}
+.k{color:var(--mute)}.warn{color:#ff9a5c}.good{color:#f0dfb8;font-weight:600}
+.tag{display:inline-block;font:600 12.5px 'Chakra Petch',sans-serif;border:1px solid #6b5f48;color:var(--brass2);border-radius:3px;padding:0 6px;margin:0 4px 4px 0}
+#log{list-style:none;margin:0;padding:0;max-height:280px;overflow:auto;font-size:14px}
+#log li{padding:4px 0 4px 10px;border-left:2px solid var(--c,#777);margin-bottom:5px}
+#log .ls{width:14px;height:16px;object-fit:contain;vertical-align:-3px;margin-right:6px}
+#info .fig{float:right;height:96px;width:auto;max-width:42%;margin:0 0 6px 10px;filter:drop-shadow(0 4px 6px rgba(0,0,0,.6))}
+#info .std{float:right;height:110px;width:auto;margin:-4px 0 6px 10px;filter:drop-shadow(0 4px 6px rgba(0,0,0,.6))}
+#info::after{content:"";display:block;clear:both}
+.tiers{margin:12px 0 4px}.tiers img{display:block;width:100%;height:auto}
+.tiers figcaption{display:grid;grid-template-columns:1fr 1.15fr 1.85fr;gap:6px;font:600 12px/1.3 'Chakra Petch',sans-serif;color:var(--brass2);text-align:center;margin-top:4px}
+.tiers figcaption span{display:block}.tiers small{display:block;color:var(--mute);font-weight:500}
+.over img{display:block;height:180px;width:auto;margin:0 auto 12px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.6))}
+#log .r{font:600 11px 'Chakra Petch',monospace;color:var(--brass);margin-right:7px}
+details summary{cursor:pointer;min-height:28px;font-size:19px}
+details ul{padding-left:18px;margin:10px 0 0;font-size:15px}details li{margin-bottom:6px}details li::marker{color:var(--brass)}
+/* map layers */
+.shore polygon{fill:#8a7247;stroke:#8a7247;stroke-width:4.5;stroke-linejoin:round}
+.shore,#tint,#terr,#deco,#fog,#dyn,.sgrid{pointer-events:none}
+#tint polygon{opacity:.17}
+.cityhex{fill:#e8d6a0;opacity:.3;stroke:#e8d6a0;stroke-width:1}
+.bglow{fill:none;stroke-width:7;opacity:.34;stroke-linecap:round}
+.bedge{fill:none;stroke-width:2.6;stroke-linecap:round}
+.bfront{fill:none;stroke-width:4.4;stroke-linecap:round}
+#fog .f1{fill:#808080;mix-blend-mode:saturation;opacity:.85}
+#fog .f2{fill:#050506;opacity:.1}
+.grid polygon{fill:none;stroke:rgba(184,148,90,.17);stroke-width:.9}
+.supl0{fill:none;stroke:#0c0d0e;stroke-width:5;opacity:.45;stroke-linecap:round}
+.supl{fill:none;stroke:#f6ead0;stroke-width:3.2;stroke-dasharray:.1 6.5;stroke-linecap:round}
+.cut{fill:url(#hatch)}
+.route{fill:none;stroke:#f6ead0;stroke-width:2.5;stroke-dasharray:2 5;stroke-linecap:round}
+.hl-mv{fill:rgba(230,201,143,.24);stroke:#e6c98f;stroke-width:2}
+.hl-atk{fill:rgba(220,60,40,.26);stroke:#ff5e48;stroke-width:2.4}
+.hl-sel{fill:none;stroke:#f6e3b4;stroke-width:3;animation:pulse 1.1s ease-in-out infinite}
+.hov{fill:none;stroke:rgba(246,234,208,.6);stroke-width:2;stroke-dasharray:4 3}
+@keyframes pulse{50%{stroke-opacity:.35}}
+@media(prefers-reduced-motion:reduce){.hl-sel{animation:none}}
+.num{font:700 13px 'Chakra Petch',sans-serif;fill:#fff;text-anchor:middle;paint-order:stroke;stroke:rgba(0,0,0,.45);stroke-width:2}
+.num.sm{font-size:10px;stroke-width:1.6}
+.chev{fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.cname{font:italic 700 11.5px 'Bodoni Moda',serif;fill:#f3e6c4;text-anchor:middle;paint-order:stroke;stroke:#0c0d0e;stroke-width:3;stroke-linejoin:round}
+.sig{fill:none;stroke:#f6ead0;stroke-linecap:round;stroke-linejoin:round}
+.oos{fill:#ff8a3d;stroke:#0c0d0e;stroke-width:1.2}.oost{font:700 9px 'Chakra Petch',sans-serif;fill:#0c0d0e;text-anchor:middle}
+.shield{fill:#e6c98f;stroke:#0c0d0e;stroke-width:1.2}
+.fury{fill:none;stroke:#ff8a3d;stroke-width:3;stroke-dasharray:5 3}
+.odds rect{fill:#0c0d0e;stroke:#b8945a;stroke-width:.8}.odds text{font:700 11px 'Chakra Petch',sans-serif;fill:#f6ead0;text-anchor:middle}
+.over{position:fixed;inset:0;background:rgba(6,6,7,.78);display:none;place-items:center;padding:20px;z-index:8}
+.over.show{display:grid}
+.over .card{max-width:440px;text-align:center;padding:30px}
+.over h2{font:700 52px/1.05 UnifrakturCook,serif;color:var(--brass2);margin:0 0 10px}.over h2::after{background-position:center}
+@media(max-width:900px){.game{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Hexfront<small>Imperial war office · prototype 3</small></h1>
+  <div class="bans" id="bans" aria-label="Turn order"></div>
+  <div class="stat"><span id="status">Your turn</span><span class="lbl">Round</span><span id="round">1</span></div>
+  <div class="sp"></div>
+  <div class="btns">
+    <label class="chk"><input type="checkbox" id="fast"> Fast AI</label>
+    <button class="btn" id="undo" disabled>Undo</button>
+    <button class="btn" id="new">New war</button>
+    <button class="btn go" id="end">End turn</button>
+  </div>
+</header>
+<main class="game">
+  <section>
+    <div class="wrap">
+      <svg id="map" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hex battle map">
+        <defs>
+          <path id="tree" d="M0-7.5L4 .5H1V3H-1V.5H-4Z" fill="#1d2418" stroke="#8a7a52" stroke-width=".7" stroke-linejoin="round"/>
+          <path id="hill" d="M-11 4q5-10 10 0M-2 4q5-8 10 0M-8 0l-1.6 3.2M-6-2l-.8 3.6M-3.8-2l.6 3.6M1.2.3l-1.2 3M3-1.4l-.2 3.4M5-1.2l.8 3.2" fill="none" stroke="#a08a58" stroke-width="1.3" stroke-linecap="round"/>
+          <path id="wave" d="M-7 0q1.75-2.5 3.5 0t3.5 0 3.5 0 3.5 0" fill="none" stroke="#2a4651" stroke-width="1.1"/>
+          <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".42"/><stop offset=".42" stop-color="#fff" stop-opacity=".04"/><stop offset="1" stop-color="#000" stop-opacity=".32"/></linearGradient>
+          <filter id="rim" x="-20%" y="-20%" width="140%" height="140%"><feMorphology in="SourceAlpha" operator="dilate" radius="1.1" result="d"/><feFlood flood-color="#f3e2b8" flood-opacity=".7"/><feComposite in2="d" operator="in" result="o"/><feMerge><feMergeNode in="o"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+          <filter id="selglow" x="-30%" y="-30%" width="160%" height="160%"><feMorphology in="SourceAlpha" operator="dilate" radius="1.8" result="d"/><feFlood flood-color="#fff6dc"/><feComposite in2="d" operator="in" result="o"/><feGaussianBlur in="o" stdDeviation="1.4" result="g"/><feMerge><feMergeNode in="g"/><feMergeNode in="o"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+          <pattern id="sgrid" width="22" height="22" patternUnits="userSpaceOnUse"><path d="M22 0H0V22" fill="none" stroke="#2b4650" stroke-width=".6"/></pattern>
+          <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="rgba(20,10,8,.25)"/><line x1="0" y1="0" x2="0" y2="6" stroke="#ff8a3d" stroke-width="1.6" opacity=".55"/></pattern>
+        </defs>
+        <g id="base"></g><g id="tint"></g><g id="deco"></g><g id="fog"></g><g id="terr"></g><g id="dyn"></g>
+      </svg>
+    </div>
+    <p class="legend">Figure = army size (Imperial Guard up to 15, Steam Sentinel 16–40, Land Bastion 41+); the number plate shows when you're close · bar = morale · dotted line = edge of your supply · hatched = your land that's cut off · <span class="warn">!</span> or a number = turns out of supply · shield = hunkered · dashed orange ring = recapture fury ready</p>
+  </section>
+  <aside class="side">
+    <div class="card" id="info"></div>
+    <div class="card"><h2>Dispatches</h2><ol id="log"></ol></div>
+    <details class="card">
+      <summary>How to play</summary>
+      <figure class="tiers"><img src="assets/art/forces.webp" alt="The three army sizes: Imperial Guard, Steam Sentinel and Land Bastion"><figcaption><span>Imperial Guard<small>up to 15</small></span><span>Steam Sentinel<small>16–40</small></span><span>Land Bastion<small>41+</small></span></figcaption></figure>
+      <ul>
+        <li>Take every enemy capital (stars). Lose yours and it's over. Taking a capital hands you that empire's cities.</li>
+        <li><b>5 moves</b> a turn, one per army. Armies move up to 2 hexes; forests and hills stop them. Your turn ends by itself when your moves run out.</li>
+        <li>Cities add soldiers every turn (capital +8, towns +5). Walk into an undefended city to take it.</li>
+        <li><b>Fog:</b> armies see 2 hexes (3 from hills), cities see 1. Armies in forests can only be seen from next door. You see exact numbers only next to your armies or cities; further away you only see which kind of unit it is. The AI plays by the same rules. Walking into a hidden army stops your move.</li>
+        <li><b>Supply:</b> an army needs an unbroken path through your own land to one of your cities. Enemy armies block it, and armies claim the land they march through, so you can cut lines. Cut-off armies lose morale, and after 3 turns they lose soldiers too.</li>
+        <li><b>Flank +25%:</b> another of your armies is next to the target. <b>Ambush +25%:</b> you attack out of a forest the enemy can't see into.</li>
+        <li><b>Defence:</b> forest +25%, hills +50%, cities +20%. <b>Hunker down</b> (one move) in your own city: +60% defence, the army can't move, and the city makes 75% fewer troops. Releasing costs a move.</li>
+        <li><b>Upset bonus:</b> beating the odds gives a big morale boost. When a favourite loses, nearby armies panic. <b>Recapture fury:</b> retake your own city within 3 rounds for double troops next turn and a morale surge.</li>
+        <li>The AIs gang up on whoever leads. Kestria is greedy, Volmark is careful, Serath preys on the weak, Tarvos raids your land to cut supply lines. Round 60 ends the war on city count.</li>
+        <li>Keys: Enter ends your turn early, H hunkers or releases, Esc deselects, U undoes a move.</li>
+      </ul>
+    </details>
+  </aside>
+</main>
+<div class="over" id="over"><div class="card"><img id="ovImg" alt=""><h2 id="ovT"></h2><p id="ovP"></p><button class="btn go" id="again">New war</button></div></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const R=24,SQ=Math.sqrt(3),COLS=26,ROWS=17,PAD=14,N=COLS*ROWS;
+const MOVES=5,RANGE=2,CAP=99,LIMIT=60,FURY=3;
+const DEF={plain:1,forest:1.25,hill:1.5,sea:1},TNAME={plain:'Plains',forest:'Forest',hill:'Hills',sea:'Sea'};
+const BAND=[{max:15,min:1,mid:9,t:'≤15'},{max:40,min:16,mid:28,t:'16–40'},{max:99,min:41,mid:60,t:'41+'}];
+const bandOf=s=>s<=15?0:s<=40?1:2;
+const EMP=[
+  {name:'Ardent',col:'#c4392b',ai:null,blurb:'You'},
+  {name:'Kestria',col:'#3f70d2',ai:'aggressive',blurb:'Greedy, over-extends'},
+  {name:'Volmark',col:'#c9a043',ai:'cautious',blurb:'Careful, holds lines'},
+  {name:'Serath',col:'#8d56c8',ai:'opportunist',blurb:'Preys on the weakest'},
+  {name:'Tarvos',col:'#2c9f8b',ai:'raider',blurb:'Raids land, cuts supply'}];
+const SIG=['M0-9V9M0-9L-2.5-4M0-9L2.5-4M-8-3C-4-1-2 2 0 7C2 2 4-1 8-3M-6 4L0 2L6 4M-3 9H3',
+  'M0-9V9M-8-8C-7-1-4 1 0 2C4 1 7-1 8-8M-9-2L-6-4M9-2L6-4M-4 9L0 5L4 9',
+  'M-7-7H7M0-7V9M-3-7L0-10L3-7M-9 1C-4-2 4-2 9 1M-6 9H6M-6 9L-4 5M6 9L4 5',
+  'M4-9C-6-8-6 8 4 9M4-9C-2-5-2 5 4 9M-1 0H9M6-3L9 0L6 3M-8-6L-5-3M-8 6L-5 3',
+  'M-8-8L8 8M8-8L-8 8M-8-8H-4M-8-8V-4M8-8H4M8-8V-4M0-10V-5M0 5V10M-3 10H3'];
+const star=(n,ro,ri,rot)=>{let d='';for(let k=0;k<n*2;k++){const r=k%2?ri:ro,a=rot+Math.PI*k/n;d+=(k?'L':'M')+(r*Math.sin(a)).toFixed(1)+' '+(-r*Math.cos(a)).toFixed(1)}return d+'Z'};
+const FORT_T=star(4,9.5,5.4,Math.PI/4),FORT_C=star(5,12.5,7.6,0);
+const banSvg=(e,col)=>`<svg viewBox="0 0 48 42" aria-hidden="true"><line x1="5" y1="3" x2="5" y2="42" stroke="#b8945a" stroke-width="2"/><path d="M5 0L7.5 3.5 5 6 2.5 3.5Z" fill="#e6c98f"/><path d="M6 7H44L37 18.5L44 30H6Z" fill="${col}" stroke="#0c0d0e" stroke-width="1.2"/><path d="M6 7H44L41 12H6Z" fill="#fff" opacity=".18"/><g transform="translate(22 18.5)" class="sig" stroke-width="1.4"><path d="${SIG[e]}"/></g></svg>`;
+const NE=EMP.length,IDS=EMP.map((_,i)=>i);
+const SLUG=EMP.map(m=>m.name.toLowerCase()),TIERN=['Imperial Guard','Steam Sentinel','Land Bastion'];
+const UIMG=(e,t)=>`assets/units/${SLUG[e]}-${t}.webp`,SHIELD=e=>`assets/shields/${SLUG[e]}.webp`,STD=e=>e===1?SHIELD(e):`assets/banners/${SLUG[e]}.webp`;
+const PERS={aggressive:{risk:.55,oos:-3,leave:0,defend:12},cautious:{risk:1.35,oos:-28,leave:-16,defend:45},opportunist:{risk:.9,oos:-10,leave:-6,defend:24},raider:{risk:.8,oos:-4,leave:-4,defend:18,raid:6}};
+const SY1=['Dor','Vel','Kar','Ost','Bren','Hal','Mir','Tor','Gal','Rav','Lun','Sar','Eld','Fen','Cor','Var','Mal','Tav','Ulm','Kos'];
+const SY2=['wick','grad','heim','mont','ford','vale','burg','stad','mar','holt','ria','ton','eck','ova','an','is'];
+const DIRS=[[1,0],[1,-1],[0,-1],[-1,0],[-1,1],[0,1]];
+const XY=[],CUBE=[],NB=[],PTS=[],CORN=[],AROUND=[],EDGE=[];
+for(let i=0;i<N;i++){
+  const c=i%COLS,r=(i/COLS)|0,q=c-(r-(r&1))/2;CUBE.push([q,r,-q-r]);
+  const x=PAD+R*SQ*(c+.5*(r&1))+R*SQ/2,y=PAD+R+1.5*R*r;XY.push([x,y]);
+  const cs=[];for(let k=0;k<6;k++){const a=Math.PI/180*(60*k-30);cs.push([+(x+R*Math.cos(a)).toFixed(1),+(y+R*Math.sin(a)).toFixed(1)])}
+  CORN.push(cs);PTS.push(cs.map(p=>p.join(',')).join(' '));
+}
+for(let i=0;i<N;i++){const[q,r]=CUBE[i],o=[];for(const[dq,dr]of DIRS){const nq=q+dq,nr=r+dr;if(nr<0||nr>=ROWS)continue;const nc=nq+(nr-(nr&1))/2;if(nc<0||nc>=COLS)continue;o.push(nr*COLS+nc)}NB.push(o)}
+for(let i=0;i<N;i++){
+  const seen=new Map([[i,0]]),q=[i];for(let k=0;k<q.length;k++){const u=q[k],d=seen.get(u);if(d>=3)continue;for(const v of NB[u])if(!seen.has(v)){seen.set(v,d+1);q.push(v)}}AROUND.push([...seen]);
+  const m=new Map();for(const j of NB[i]){const sh=CORN[i].filter(p=>CORN[j].some(o=>Math.abs(p[0]-o[0])<.6&&Math.abs(p[1]-o[1])<.6));if(sh.length===2)m.set(j,`M${sh[0][0]} ${sh[0][1]}L${sh[1][0]} ${sh[1][1]}`)}EDGE.push(m);
+}
+const SIDES=[];{const ins=(i,p,f)=>{const[x,y]=XY[i];return(x+(p[0]-x)*f).toFixed(1)+','+(y+(p[1]-y)*f).toFixed(1)};
+  const near=(a,b)=>Math.abs(a[0]-b[0])<.6&&Math.abs(a[1]-b[1])<.6;
+  for(let i=0;i<N;i++){const sd=[];for(let k=0;k<6;k++){const p=CORN[i][k],q=CORN[i][(k+1)%6];let n=-1;
+    for(const j of NB[i])if(CORN[j].some(o=>near(o,p))&&CORN[j].some(o=>near(o,q))){n=j;break}
+    sd.push({n,a:`M${ins(i,p,.9)}L${ins(i,q,.9)}`,b:`M${ins(i,p,.8)}L${ins(i,q,.8)}`})}SIDES.push(sd)}}
+const W=PAD*2+R*SQ*(COLS+.5),H=PAD*2+2*R+1.5*R*(ROWS-1);
+$('#map').setAttribute('viewBox',`0 0 ${W.toFixed(0)} ${H.toFixed(0)}`);
+const dist=(a,b)=>{const A=CUBE[a],B=CUBE[b];return Math.max(Math.abs(A[0]-B[0]),Math.abs(A[1]-B[1]),Math.abs(A[2]-B[2]))};
+const clamp=m=>Math.max(0,Math.min(100,m));
+function rng(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+function genMap(seed){
+  const rnd=rng(seed),cr=i=>[i%COLS,(i/COLS)|0];
+  const noise=sc=>{const gw=Math.ceil(COLS/sc)+2,gh=Math.ceil(ROWS/sc)+2,g=[];for(let i=0;i<gw*gh;i++)g.push(rnd());const s=t=>t*t*(3-2*t);
+    return(c,r)=>{const x=c/sc,y=r/sc,x0=Math.floor(x),y0=Math.floor(y),fx=s(x-x0),fy=s(y-y0),v=(a,b)=>g[b*gw+a];
+      const t=v(x0,y0)+(v(x0+1,y0)-v(x0,y0))*fx,b=v(x0,y0+1)+(v(x0+1,y0+1)-v(x0,y0+1))*fx;return t+(b-t)*fy}};
+  const n1=noise(5),n2=noise(2.2),nf=noise(3),nh=noise(3.4),val=[];
+  for(let i=0;i<N;i++){const[c,r]=cr(i),dx=(c-(COLS-1)/2)/(COLS/2),dy=(r-(ROWS-1)/2)/(ROWS/2);val.push(n1(c,r)*.7+n2(c,r)*.3-Math.hypot(dx,dy)*.5)}
+  const th=[...val].sort((a,b)=>b-a)[Math.floor(N*.63)];
+  let land=val.map(v=>v>th);
+  const comp=new Array(N).fill(-1);let best=-1,bs=0,cid=0;
+  for(let i=0;i<N;i++){if(!land[i]||comp[i]>=0)continue;const st=[i];comp[i]=cid;let sz=0;
+    while(st.length){const u=st.pop();sz++;for(const v of NB[u])if(land[v]&&comp[v]<0){comp[v]=cid;st.push(v)}}
+    if(sz>bs){bs=sz;best=cid}cid++}
+  if(bs<N*.45)return null;
+  land=land.map((l,i)=>l&&comp[i]===best);
+  const lands=[];for(let i=0;i<N;i++)if(land[i])lands.push(i);
+  const hTh=lands.map(i=>nh(...cr(i))).sort((a,b)=>b-a)[Math.floor(lands.length*.1)];
+  const fTh=lands.map(i=>nf(...cr(i))).sort((a,b)=>b-a)[Math.floor(lands.length*.26)];
+  const ter=[];for(let i=0;i<N;i++){if(!land[i]){ter.push('sea');continue}const[c,r]=cr(i);ter.push(nh(c,r)>hTh?'hill':nf(c,r)>fTh?'forest':'plain')}
+  const pool=[...lands];for(let i=pool.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}
+  const cs=[];for(const i of pool){if(cs.length>=33)break;if(NB[i].filter(v=>land[v]).length<3)continue;if(cs.every(c=>dist(c,i)>=3))cs.push(i)}
+  if(cs.length<18)return null;
+  const caps=[cs.reduce((b,c)=>{const[x,y]=cr(c),[bx,by]=cr(b);return x+y<bx+by?c:b})];
+  while(caps.length<NE){let bi=-1,bd=-1;for(const c of cs){if(caps.includes(c))continue;const d=Math.min(...caps.map(k=>dist(k,c)));if(d>bd){bd=d;bi=c}}caps.push(bi)}
+  for(let a=0;a<NE;a++)for(let b=a+1;b<NE;b++)if(dist(caps[a],caps[b])<6)return null;
+  const names=new Set();
+  const cities=cs.map(i=>{let n;do{n=SY1[Math.floor(rnd()*SY1.length)]+SY2[Math.floor(rnd()*SY2.length)]}while(names.has(n));names.add(n);ter[i]='plain';const h=caps.indexOf(i);return{i,name:n,capital:h>=0,home:h}});
+  const cityAt=new Array(N).fill(-1);cities.forEach((c,k)=>cityAt[c.i]=k);
+  const shade=[];for(let i=0;i<N;i++)shade.push(rnd());
+  return{ter,cities,cityAt,shade};
+}
+
+let MAP,S,seedNow,sel=null,RM={res:new Map(),par:new Map()},hoverI=-1,snap=null,busy=false,gen=0,autoT=null;
+let V=[],X=[],SUP=[];
+const armyAt=i=>S.armies.find(a=>a.i===i);
+const cityOf=i=>MAP.cityAt[i]>=0?S.cities[MAP.cityAt[i]]:null;
+const cityCount=e=>S.cities.filter(c=>c.owner===e).length;
+const soldiers=e=>S.armies.reduce((t,a)=>t+(a.e===e?a.s:0),0);
+const seen=(a,e)=>a.e===e||V[e].has(a.i);
+const knownAt=(i,e)=>{const a=armyAt(i);return a&&seen(a,e)?a:null};
+const exact=(a,e)=>a.e===e||X[e].has(a.i);
+const est=(a,e)=>exact(a,e)?a:{...a,s:BAND[bandOf(a.s)].mid,m:50};
+const emptyReach=()=>({res:new Map(),par:new Map()});
+function log(e,t){if(S.log[0]&&S.log[0].t===t)return;S.log.unshift({e,t,r:S.round});S.log.length=Math.min(S.log.length,40)}
+function nearCity(i){let b=null,bd=99;for(const c of S.cities){const d=dist(c.i,i);if(d<bd){bd=d;b=c}}return b?b.name:'the front'}
+
+function know(){
+  for(let e=0;e<NE;e++){
+    const v=new Set(),x=new Set();
+    if(S.alive[e]){const src=[];
+      for(const a of S.armies)if(a.e===e)src.push([a.i,MAP.ter[a.i]==='hill'?3:2]);
+      for(const c of S.cities)if(c.owner===e)src.push([c.i,1]);
+      for(const[i,r]of src)for(const[j,d]of AROUND[i]){if(d>r)continue;if(d<=1)x.add(j);if(MAP.ter[j]!=='forest'||d<=1)v.add(j)}}
+    V[e]=v;X[e]=x;
+    const s=new Set(),q=[];
+    for(const c of S.cities)if(c.owner===e){s.add(c.i);q.push(c.i)}
+    for(let k=0;k<q.length;k++)for(const n of NB[q[k]]){if(s.has(n)||S.owner[n]!==e||MAP.ter[n]==='sea')continue;const o=armyAt(n);if(o&&o.e!==e)continue;s.add(n);q.push(n)}
+    SUP[e]=s;
+  }
+}
+
+function newGame(seed){
+  gen++;busy=false;sel=null;RM=emptyReach();snap=null;clearTimeout(autoT);autoT=null;
+  let s=seed;MAP=null;for(let t=0;t<40&&!MAP;t++){MAP=genMap(s);if(!MAP)s++}
+  seedNow=s;
+  S={cities:MAP.cities.map(c=>({i:c.i,name:c.name,capital:c.capital,home:c.home,owner:c.home,prevOwner:-1,lostAt:-99,fury:false})),
+     owner:new Array(N).fill(-1),armies:[],nid:1,cur:0,round:1,movesLeft:MOVES,alive:EMP.map(()=>true),log:[],over:null};
+  const mk=(e,i,s,m)=>S.armies.push({id:S.nid++,e,i,s,m,moved:false,hk:false,st:0});
+  for(const c of S.cities){if(!c.capital)continue;const e=c.home;
+    for(let j=0;j<N;j++)if(MAP.ter[j]!=='sea'&&dist(j,c.i)<=2)S.owner[j]=e;
+    mk(e,c.i,20,55);
+    const nb=NB[c.i].find(v=>MAP.ter[v]!=='sea'&&MAP.cityAt[v]<0);
+    if(nb!==undefined)mk(e,nb,10,50)}
+  log(-1,`War breaks out. Map seed ${seedNow}. The fog is thick.`);
+  $('#over').classList.remove('show');
+  drawStatic();know();render();
+}
+
+function drawStatic(){
+  let sea='',shore='',lnd='',deco='',grid='';
+  const PL=['#4c523a','#51573e','#474d36'],FO=['#3c4630','#38422d'],HI=['#5c523a','#574d36'];
+  for(let i=0;i<N;i++){const t=MAP.ter[i],[x,y]=XY[i],sh=MAP.shade[i];
+    if(t==='sea'){const f=sh>.5?'#172a33':'#15262e';sea+=`<polygon class="hx" data-i="${i}" points="${PTS[i]}" fill="${f}" stroke="${f}" stroke-width=".6"/>`;if(sh>.7)deco+=`<use href="#wave" x="${x.toFixed(1)}" y="${y.toFixed(1)}"/>`;continue}
+    shore+=`<polygon points="${PTS[i]}"/>`;
+    const pal=t==='plain'?PL:t==='forest'?FO:HI,f=pal[Math.floor(sh*pal.length)];
+    lnd+=`<polygon class="hx" data-i="${i}" points="${PTS[i]}" fill="${f}" stroke="${f}" stroke-width=".6"/>`;
+    grid+=`<polygon points="${PTS[i]}"/>`;
+    if(t==='forest')deco+=`<use href="#tree" x="${(x-7).toFixed(1)}" y="${(y+5).toFixed(1)}"/><use href="#tree" x="${(x+7).toFixed(1)}" y="${(y+7).toFixed(1)}"/><use href="#tree" x="${x.toFixed(1)}" y="${(y-5).toFixed(1)}"/>`;
+    if(t==='hill')deco+=`<use href="#hill" x="${x.toFixed(1)}" y="${(y+3).toFixed(1)}"/>`}
+  $('#base').innerHTML=sea+`<rect class="sgrid" width="${W.toFixed(0)}" height="${H.toFixed(0)}" fill="url(#sgrid)" opacity=".75"/><g class="shore">${shore}</g>`+lnd;
+  $('#deco').innerHTML=`<g class="grid">${grid}</g>`+deco;
+}
+
+/* movement, as the mover's empire knows the map */
+function reachOf(a){
+  const e=a.e,res=new Map(),par=new Map();if(a.hk)return{res,par};
+  const best=new Map([[a.i,RANGE]]),q=[[a.i,RANGE]];
+  while(q.length){const[u,b]=q.shift();if(b<=0)continue;
+    for(const v of NB[u]){const t=MAP.ter[v];if(t==='sea'||v===a.i)continue;
+      const o=knownAt(v,e),c=cityOf(v);
+      if(o&&o.e!==e){if(!res.has(v)){res.set(v,'attack');par.set(v,u)}continue}
+      if(c&&c.owner!==e){if(!res.has(v)){res.set(v,'capture');par.set(v,u)}continue}
+      const nb=(t==='forest'||t==='hill')?0:b-1;
+      if((best.get(v)??-1)<nb){best.set(v,nb);par.set(v,u);q.push([v,nb]);if(o){if(o.s<CAP)res.set(v,'merge')}else res.set(v,'move')}}}
+  return{res,par};
+}
+function pathTo(par,from,to){const p=[];let h=to;while(h!==from&&h!==undefined){p.unshift(h);h=par.get(h)}return p}
+/* combat strength with all modifiers */
+function powers(att,def,to){
+  const tags=[];let am=1,dm=DEF[MAP.ter[to]];
+  if(dm>1)tags.push(TNAME[MAP.ter[to]]+' +'+Math.round((dm-1)*100)+'%');
+  if(MAP.cityAt[to]>=0){dm*=1.2;tags.push('City +20%')}
+  if(def.hk){dm*=1.6;tags.push('Hunkered +60%')}
+  if(S.armies.some(x=>x.e===att.e&&x!==att&&dist(x.i,to)===1)){am*=1.25;tags.push('Flank +25%')}
+  if(MAP.ter[att.i]==='forest'&&V[def.e]&&!V[def.e].has(att.i)){am*=1.25;tags.push('Ambush +25%')}
+  return[att.s*(.5+att.m/100)*am,def.s*(.5+def.m/100)*dm,tags];
+}
+function winP(A,D){let w=0;for(let i=0;i<12;i++)for(let j=0;j<12;j++)if(A*(.85+.3*(i+.5)/12)>D*(.85+.3*(j+.5)/12))w++;return w/144}
+function oddsFor(a,t,to,e){
+  if(exact(t,e)){const[A,D,tags]=powers(a,t,to);const p=winP(A,D);return{lo:p,hi:p,A,D,tags,exact:true}}
+  const b=BAND[bandOf(t.s)];
+  const[A1,D1,tags]=powers(a,{...t,s:b.max,m:75},to),[A2,D2]=powers(a,{...t,s:b.min,m:25},to);
+  return{lo:winP(A1,D1),hi:winP(A2,D2),tags,exact:false};
+}
+const pct=o=>o.exact?Math.round(o.lo*100)+'%':Math.round(o.lo*100)+'–'+Math.round(o.hi*100)+'%';
+const removeArmy=a=>{S.armies=S.armies.filter(x=>x!==a)};
+
+function act(a,to){
+  know();
+  const Rr=reachOf(a),kind=Rr.res.get(to);if(!kind)return null;
+  a.moved=true;S.movesLeft--;
+  const path=pathTo(Rr.par,a.i,to);
+  let stop=-1;for(let k=0;k<path.length;k++){const o=armyAt(path[k]);if(o&&o.e!==a.e&&!(k===path.length-1&&kind==='attack')){stop=k;break}}
+  if(stop>=0){
+    let k=stop-1;while(k>=0&&armyAt(path[k]))k--;
+    for(let j=0;j<=k;j++)S.owner[path[j]]=a.e;
+    if(k>=0)a.i=path[k];
+    const hid=armyAt(path[stop]),where=nearCity(path[stop]);
+    if(a.e===0)log(0,`Your army ran into hidden ${EMP[hid.e].name} troops near ${where} and halted.`);
+    else if(hid.e===0)log(a.e,`${EMP[a.e].name} stumbled onto your hidden army near ${where}.`);
+    know();checkOver();return 'bump';
+  }
+  for(const h of path.slice(0,-1))S.owner[h]=a.e;
+  if(kind==='attack')battle(a,armyAt(to),to);
+  else if(kind==='merge'){const o=armyAt(to),tot=Math.min(CAP,o.s+a.s);o.m=Math.round((o.m*o.s+a.m*a.s)/(o.s+a.s));o.s=tot;removeArmy(a)}
+  else{a.i=to;S.owner[to]=a.e;if(kind==='capture')capture(to,a.e)}
+  know();checkOver();return kind;
+}
+function setHunker(a,on){
+  a.hk=on;a.moved=true;S.movesLeft--;
+  const c=cityOf(a.i);
+  if(a.e===0||V[0].has(a.i))log(a.e,`${a.e===0?'Your army':EMP[a.e].name+'’s army'} ${on?'hunkered down in':'came out of'} ${c?c.name:'its position'}.`);
+}
+function battle(att,def,to){
+  const[A,D]=powers(att,def,to),p=winP(A,D),ra=A*(.85+.3*Math.random()),rd=D*(.85+.3*Math.random()),aw=ra>rd;
+  const Wn=aw?att:def,L=aw?def:att,Wp=aw?ra:rd,Lp=aw?rd:ra,pW=aw?p:1-p;
+  const pv=V[0].has(to)||V[0].has(att.i)||att.e===0||def.e===0;
+  Wn.s=Math.max(1,Math.round(Wn.s*(1-.6*Lp/Wp)));
+  Wn.m=clamp(Wn.m+Math.round(4+26*(1-pW)));
+  removeArmy(L);
+  const c=cityOf(to),where=c?c.name:'the '+TNAME[MAP.ter[to]].toLowerCase()+' near '+nearCity(to);
+  if(pW<.4){for(const x of S.armies)if(x.e===L.e&&dist(x.i,to)<=3)x.m=clamp(x.m-12)}
+  if(!pv)log(-1,`Fighting reported near ${nearCity(to)}.`);
+  else if(pW<.4)log(Wn.e,`Upset! ${EMP[Wn.e].name} beat the odds (${Math.round(pW*100)}%) at ${where}. ${EMP[L.e].name} armies nearby panic.`);
+  else log(Wn.e,`${EMP[Wn.e].name} ${aw?'won the attack':'held'} at ${where} against ${EMP[L.e].name}.`);
+  if(aw){att.i=to;S.owner[to]=att.e;if(c&&c.owner!==att.e)capture(to,att.e)}
+}
+function capture(i,e){
+  const c=cityOf(i),prev=c.owner;
+  if(prev>=0&&c.prevOwner===e&&S.round-c.lostAt<=FURY){
+    c.fury=true;for(const x of S.armies)if(x.e===e&&dist(x.i,i)<=2)x.m=clamp(x.m+15);
+    log(e,`Recapture fury! ${EMP[e].name} retook ${c.name}. Double troops next turn.`);
+  }else log(e,`${EMP[e].name} took ${c.name}${prev<0?'':' from '+EMP[prev].name}.`);
+  c.prevOwner=prev;c.lostAt=S.round;c.owner=e;
+  for(const v of NB[i])if(MAP.ter[v]!=='sea'){const o=armyAt(v);if(!o||o.e===e)S.owner[v]=e}
+  if(c.capital&&c.home===prev&&prev>=0)eliminate(prev,e);
+}
+function eliminate(x,by){
+  S.alive[x]=false;
+  for(const c of S.cities)if(c.owner===x){c.owner=by;c.fury=false}
+  S.armies=S.armies.filter(a=>a.e!==x);
+  for(let i=0;i<N;i++)if(S.owner[i]===x)S.owner[i]=by;
+  log(by,`${EMP[x].name} has fallen to ${EMP[by].name}. Its cities change hands.`);
+}
+function checkOver(){
+  if(S.over)return;
+  if(!S.alive[0])S.over={t:'Defeat',p:'Your capital has fallen. Ardent is no more.'};
+  else if(S.alive.filter(Boolean).length===1)S.over={t:'Victory',p:`Every capital is yours by round ${S.round}.`};
+  if(S.over){gen++;busy=false;clearTimeout(autoT);autoT=null;showOver()}
+}
+function showOver(){const cnt=IDS.map(cityCount),rival=IDS.filter(x=>x>0&&S.alive[x]).reduce((b,x)=>b<0||cnt[x]>cnt[b]?x:b,-1),won=/Victory/.test(S.over.t);$('#ovImg').src=won?STD(0):rival>=0?STD(rival):SHIELD(0);$('#ovT').textContent=S.over.t;$('#ovP').textContent=S.over.p;$('#over').classList.add('show')}
+
+function endOf(e){
+  for(const c of S.cities){if(c.owner!==e)continue;
+    let n=c.capital&&c.home===e?8:5;if(c.fury){n*=2;c.fury=false}
+    const a=armyAt(c.i);
+    if(a&&a.hk)n=Math.max(1,Math.round(n*.25));
+    if(a&&a.e===e){const tot=Math.min(CAP,a.s+n);if(tot>a.s){a.m=Math.round((a.m*a.s+50*(tot-a.s))/tot);a.s=tot}}
+    else if(!a)S.armies.push({id:S.nid++,e,i:c.i,s:n,m:50,moved:false,hk:false,st:0})}
+  know();
+  for(const a of S.armies)if(a.e===e){a.moved=false;
+    if(SUP[e].has(a.i)){a.st=0;if(a.m<50)a.m=Math.min(50,a.m+4)}
+    else{a.st++;a.m=clamp(a.m-8);if(a.st>=3)a.s=Math.max(1,Math.round(a.s*.85))}}
+}
+function nextEmpire(){
+  let e=S.cur;do{e=(e+1)%NE;if(e===0)S.round++}while(!S.alive[e]);
+  S.cur=e;S.movesLeft=MOVES;know();
+  if(S.round>LIMIT){
+    const cnt=IDS.map(x=>S.alive[x]?cityCount(x):-1),top=Math.max(...cnt);
+    S.over=cnt[0]===top?{t:'Victory on points',p:`Round ${LIMIT} reached. You hold the most cities (${cnt[0]}).`}:{t:'Out of time',p:`Round ${LIMIT} reached. ${EMP[cnt.indexOf(top)].name} holds the most cities.`};
+    render();showOver();return}
+  if(e===0){busy=false;render();return}
+  busy=true;render();runAI(e);
+}
+const delay=vis=>$('#fast').checked?40:!vis?20:matchMedia('(prefers-reduced-motion: reduce)').matches?90:260;
+function runAI(e){
+  const g=gen;
+  const step=()=>{if(g!==gen||S.over)return;
+    const mv=S.movesLeft>0?bestAction(e):null;
+    if(!mv){endOf(e);nextEmpire();return}
+    const from=mv.a.i;
+    if(mv.hk!==undefined)setHunker(mv.a,mv.hk);else act(mv.a,mv.to);
+    const vis=V[0].has(from)||V[0].has(mv.a.i)||(mv.to!==undefined&&V[0].has(mv.to));
+    render();if(!S.over)setTimeout(step,delay(vis))};
+  setTimeout(step,delay(true));
+}
+function threatAt(i,e){let t=0;for(const a of S.armies)if(a.e!==e&&seen(a,e)&&dist(a.i,i)<=2)t=Math.max(t,est(a,e).s);return t}
+function bestAction(e){
+  know();
+  const P=PERS[EMP[e].ai],alive=IDS.filter(x=>S.alive[x]),cnt=IDS.map(cityCount);
+  const avg=alive.reduce((t,x)=>t+cnt[x],0)/alive.length;
+  const leader=alive.reduce((b,x)=>cnt[x]>cnt[b]?x:b,alive[0]);
+  const others=alive.filter(x=>x!==e),weakest=others.reduce((b,x)=>cnt[x]<cnt[b]?x:b,others[0]);
+  const boost=x=>(x!==e&&x===leader&&cnt[x]>=avg*1.25?1.3:1)*(EMP[e].ai==='opportunist'&&x===weakest?1.4:1);
+  const targets=S.cities.filter(c=>c.owner!==e).map(c=>c.i);
+  const near=i=>targets.reduce((m,t)=>Math.min(m,dist(i,t)),99);
+  let best=null,bv=.5;const take=(v,mv)=>{v+=Math.random()*2;if(v>bv){bv=v;best=mv}};
+  for(const a of S.armies){if(a.e!==e||a.moved)continue;
+    const hc=cityOf(a.i),own=hc&&hc.owner===e,thr=own?threatAt(a.i,e):0;
+    if(a.hk){if(threatAt(a.i,e)===0)take(6,{a,hk:false});continue}
+    if(own&&thr>a.s*.8)take(P.defend+(hc.capital&&hc.home===e?25:0),{a,hk:true});
+    const guarding=own&&thr>0,d0=near(a.i);
+    const Rr=reachOf(a);for(const[to,kind]of Rr.res){let v=0;
+      if(kind==='attack'){const d=knownAt(to,e),g=est(d,e),[A,D]=powers(a,g,to),p=winP(A,D),c=cityOf(to);
+        const prize=g.s+(c?40+(c.capital&&c.home===d.e?120:0):0);v=(p*prize-(1-p)*a.s*P.risk)*boost(d.e)}
+      else if(kind==='capture'){const c=cityOf(to);v=c.owner<0?45:(55+(c.capital&&c.home===c.owner?150:0))*boost(c.owner)}
+      else{v=(d0-near(to))*4;if(kind==='merge')v+=4;if(P.raid)for(const h of pathTo(Rr.par,a.i,to))if(S.owner[h]>=0&&S.owner[h]!==e)v+=P.raid;const c=cityOf(to);if(c&&c.owner===e&&!knownAt(to,e)&&threatAt(to,e)>0)v+=P.defend}
+      if(kind!=='capture'&&!SUP[e].has(to)&&S.owner[to]!==e)v+=P.oos;
+      if(guarding)v+=P.leave;
+      take(v,{a,to})}}
+  return best;
+}
+
+function supplyRoute(a){
+  if(!SUP[a.e].has(a.i))return null;
+  const par=new Map([[a.i,-1]]),q=[a.i];
+  for(let k=0;k<q.length;k++){const u=q[k],c=cityOf(u);if(c&&c.owner===a.e){const p=[];let h=u;while(h!==-1){p.push(h);h=par.get(h)}return p}
+    for(const n of NB[u])if(SUP[a.e].has(n)&&!par.has(n)){par.set(n,u);q.push(n)}}
+  return null;
+}
+function render(){
+  let tint='';for(let i=0;i<N;i++){const o=S.owner[i];if(o>=0&&MAP.ter[i]!=='sea')tint+=`<polygon points="${PTS[i]}" fill="${EMP[o].col}"/>`}
+  $('#tint').innerHTML=tint;
+  const glow=EMP.map(()=>''),edg=EMP.map(()=>''),fr=EMP.map(()=>'');
+  for(let i=0;i<N;i++){const o=S.owner[i];if(o<0||MAP.ter[i]==='sea')continue;
+    for(const sd of SIDES[i]){const no=sd.n<0||MAP.ter[sd.n]==='sea'?-1:S.owner[sd.n];if(no===o)continue;glow[o]+=sd.b;if(no>=0)fr[o]+=sd.a;else edg[o]+=sd.a}}
+  let terr=S.cities.map(c=>`<polygon class="cityhex" points="${PTS[c.i]}"/>`).join('');
+  EMP.forEach((m,e)=>{if(glow[e])terr+=`<path class="bglow" stroke="${m.col}" d="${glow[e]}"/>`;if(edg[e])terr+=`<path class="bedge" stroke="${m.col}" d="${edg[e]}"/>`;if(fr[e])terr+=`<path class="bfront" stroke="${m.col}" d="${fr[e]}"/>`});
+  $('#terr').innerHTML=terr;
+  let fog='';for(let i=0;i<N;i++)if(!V[0].has(i)&&MAP.ter[i]!=='sea')fog+=`<polygon class="f1" points="${PTS[i]}"/><polygon class="f2" points="${PTS[i]}"/>`;
+  $('#fog').innerHTML=fog;
+  let d='',edge='';
+  for(let i=0;i<N;i++){if(S.owner[i]===0&&MAP.ter[i]!=='sea'&&!SUP[0].has(i))d+=`<polygon class="cut" points="${PTS[i]}"/>`}
+  for(const i of SUP[0])for(const n of NB[i])if(!SUP[0].has(n))edge+=EDGE[i].get(n)||'';
+  if(edge)d+=`<path class="supl0" d="${edge}"/><path class="supl" d="${edge}"/>`;
+  if(hoverI>=0)d+=`<polygon class="hov" points="${PTS[hoverI]}"/>`;
+  const ra=sel||(hoverI>=0&&armyAt(hoverI)&&armyAt(hoverI).e===0?armyAt(hoverI):null);
+  if(ra){const rt=supplyRoute(ra);if(rt&&rt.length>1)d+=`<polyline class="route" points="${rt.map(h=>XY[h].map(n=>n.toFixed(1)).join(',')).join(' ')}"/>`}
+  if(sel){for(const[i,k]of RM.res)d+=`<polygon class="${k==='attack'?'hl-atk':'hl-mv'}" points="${PTS[i]}"/>`;d+=`<polygon class="hl-sel" points="${PTS[sel.i]}"/>`}
+  for(const c of S.cities){const[x,y]=XY[c.i],col=c.owner>=0?EMP[c.owner].col:'#b5ad98';
+    if(c.fury&&(c.owner===0||V[0].has(c.i)))d+=`<circle cx="${x.toFixed(1)}" cy="${(y-1).toFixed(1)}" r="18" class="fury"/>`;
+    if(c.capital&&c.home>=0)d+=`<g transform="translate(${x.toFixed(1)},${(y-12).toFixed(1)})"><circle r="12.5" fill="#0c0d0e" stroke="${col}" stroke-width="2.6"/><image href="${SHIELD(c.home)}" x="-9" y="-10.5" width="18" height="21" preserveAspectRatio="xMidYMid meet"/></g>`;
+    else d+=`<g transform="translate(${x.toFixed(1)},${(y-12).toFixed(1)})"><path d="${FORT_T}" fill="${col}" stroke="#0c0d0e" stroke-width="1.3" stroke-linejoin="round"/><path d="${FORT_T}" fill="url(#sheen)"/><rect x="-2" y="-2" width="4" height="4" fill="#0c0d0e" transform="rotate(45)"/></g>`;
+    const ca=armyAt(c.i);if(!(ca&&seen(ca,0)))d+=`<text class="cname" x="${x.toFixed(1)}" y="${(y-24).toFixed(1)}">${c.name}</text>`}
+  for(const a of S.armies){if(!seen(a,0))continue;
+    const[x,y]=XY[a.i],dim=a.moved&&a.e===S.cur,ex=exact(a,0),me=sel===a,oos=ex&&!SUP[a.e].has(a.i);
+    const tier=bandOf(a.s)+1,big=tier===3;
+    d+=`<g transform="translate(${x.toFixed(1)},${(y+3).toFixed(1)})" opacity="${dim?.5:1}">
+      <ellipse cx="0" cy="4" rx="${big?17:13}" ry="4.5" fill="${EMP[a.e].col}" stroke="${me?'#f6e3b4':'#0c0d0e'}" stroke-width="${me?2:1}"/>
+      <image href="${UIMG(a.e,tier)}" x="${big?-23:-20}" y="${big?-29:-34}" width="${big?46:40}" height="${big?35:39}" preserveAspectRatio="xMidYMax meet" filter="url(#${me?'selglow':'rim'})"/>
+      ${ex?`<rect x="-12" y="7" width="24" height="11" rx="2" fill="${EMP[a.e].col}"/><rect x="-12" y="7" width="24" height="11" rx="2" fill="url(#sheen)" stroke="#0c0d0e" stroke-width="1"/><text y="15.6" class="num sm">${a.s}</text><rect x="-12" y="18.5" width="24" height="2.6" fill="#0c0d0e"/><rect x="-12" y="18.5" width="${(24*a.m/100).toFixed(1)}" height="2.6" fill="#e6c98f"/>`:''}
+      ${a.hk?'<path class="shield" d="M-22-24h9v5q0 5-4.5 7-4.5-2-4.5-7z"/>':''}
+      ${oos?`<circle cx="16" cy="-20" r="6" class="oos"/><text x="16" y="-17" class="oost">${a.st>0?a.st:'!'}</text>`:''}</g>`}
+  if(sel)for(const[i,k]of RM.res){if(k!=='attack')continue;const o=oddsFor(sel,armyAt(i),i,0),[x,y]=XY[i],t=pct(o),w=o.exact?34:50;
+    d+=`<g class="odds"><rect x="${(x-w/2).toFixed(1)}" y="${(y-24).toFixed(1)}" width="${w}" height="14" rx="3"/><text x="${x.toFixed(1)}" y="${(y-13.5).toFixed(1)}">${t}</text></g>`}
+  $('#dyn').innerHTML=d;
+  const mine=S.cur===0&&!S.over;
+  $('#status').textContent=S.over?S.over.t:mine?(autoT?'Ending turn…':'Your turn'):`${EMP[S.cur].name} is moving…`;
+  $('#status').style.color=mine||S.over?'':EMP[S.cur].col;
+  const cnt=IDS.map(cityCount),alive=IDS.filter(x=>S.alive[x]),lead=alive.reduce((b,x)=>cnt[x]>cnt[b]?x:b,alive[0]);
+  $('#bans').innerHTML=EMP.map((m,e)=>`<div class="ban${S.cur===e&&!S.over?' cur':''}${S.alive[e]?'':' dead'}" style="--c:${m.col}" title="${m.blurb}"><img src="${SHIELD(e)}" alt=""><b>${e===0?'You':m.name}</b><small>${S.alive[e]?cnt[e]+' cities'+(e===lead?' · lead':''):'fallen'}</small>${e===0?`<span class="pips">${Array.from({length:MOVES},(_,k)=>`<span class="pip${k<S.movesLeft&&mine?' on':''}"></span>`).join('')}</span>`:''}</div>`).join('');
+  $('#round').textContent=`${Math.min(S.round,LIMIT)} of ${LIMIT}`;
+  $('#end').disabled=!mine;
+  $('#undo').disabled=!(mine&&snap);
+  renderSide();
+}
+function armyLine(a){
+  if(!exact(a,0))return `<b style="color:${EMP[a.e].col}">${EMP[a.e].name}</b> army, roughly ${BAND[bandOf(a.s)].t} soldiers. Get next to it for an exact count.`;
+  const sup=SUP[a.e].has(a.i);
+  return `<b style="color:${EMP[a.e].col}">${EMP[a.e].name}</b> army: ${a.s} soldiers, morale ${a.m}${a.hk?' · hunkered':''}${sup?'':` <span class="warn">· cut off${a.st?' for '+a.st+(a.st>1?' turns':' turn'):''}</span>`}`;
+}
+function renderSide(){
+  let h='';
+  if(sel){h+=`<img class="fig" src="${UIMG(0,bandOf(sel.s)+1)}" alt=""><p class="k">Selected · ${TIERN.at(bandOf(sel.s))}</p><p>${armyLine(sel)}</p>`;
+    const c=cityOf(sel.i);
+    if(sel.hk)h+=`<p class="k">Hunkered: +60% defence, can't move, city makes 75% fewer troops.</p><button class="btn sm" data-hk="0">Release (H)</button>`;
+    else if(c&&c.owner===0)h+=`<button class="btn sm" data-hk="1">Hunker down (H)</button>`;
+    if(!SUP[0].has(sel.i))h+=`<p class="warn">No route back to a friendly city. Reconnect your land or retake a city.</p>`}
+  if(hoverI>=0){const t=MAP.ter[hoverI],c=cityOf(hoverI),a=armyAt(hoverI),vis=V[0].has(hoverI);
+    h+=`<p class="big">${c?c.name:TNAME[t]}</p>`;
+    if(c)h+=`<p>${c.capital&&c.home>=0?'Capital of '+EMP[c.home].name+' · ':''}${c.owner>=0?'held by <b style="color:'+EMP[c.owner].col+'">'+EMP[c.owner].name+'</b>':'neutral, walk in to take it'}${c.fury&&(c.owner===0||vis)?' · <span class="warn">fury: double troops</span>':''}</p>`;
+    h+=`<p class="k">${TNAME[t]}${t==='sea'?'':', defence '+(t==='plain'?'normal':'+'+Math.round((DEF[t]-1)*100)+'%')}${c?', city +20%':''}${vis?'':' · out of sight'+(t==='forest'?' (forests only show from next door)':'')}</p>`;
+    if(a&&a!==sel&&seen(a,0))h=(sel?'':`<img class="fig" src="${UIMG(a.e,bandOf(a.s)+1)}" alt="">`)+h+`<p class="k">${TIERN.at(bandOf(a.s))}</p><p>${armyLine(a)}</p>`;
+    else if(!sel&&c&&c.capital&&c.home>=0)h=`<img class="fig" src="${SHIELD(c.home)}" alt="">`+h;
+    if(sel&&RM.res.get(hoverI)==='attack'){const o=oddsFor(sel,a,hoverI,0);
+      h+=`<p class="good">${o.exact?`Strength ${o.A.toFixed(0)} vs ${o.D.toFixed(0)}: ${pct(o)} to win.`:`Estimated ${pct(o)} to win. Their exact size is hidden.`}</p>`;
+      if(o.tags.length)h+=`<p>${o.tags.map(t=>`<span class="tag">${t}</span>`).join('')}</p>`;
+      const m=(o.lo+o.hi)/2;h+=`<p class="k">${m<.4?'Long shot. A win is an upset: big morale boost and their nearby armies panic.':m>.6?'You are the favourite. Losing would make your nearby armies panic.':'Close fight.'}</p>`}
+  }
+  if(!h)h=S.cur===0?`<img class="std" src="${STD(0)}" alt=""><p class="big">Your orders</p><p>Click one of your red armies, then a highlighted hex. Red hexes are attacks, with your win chance shown. Hover an army to see its supply route.</p><p class="k">${S.armies.filter(a=>a.e===0&&!a.moved).length} armies ready, ${S.movesLeft} moves left.</p>`:`<img class="std" src="${STD(S.cur)}" alt=""><p class="big">${EMP[S.cur].name} is moving</p><p class="k">You only see what your armies can see.</p>`;
+  $('#info').innerHTML=h;
+  $('#log').innerHTML=S.log.slice(0,14).map(l=>`<li style="--c:${l.e>=0?EMP[l.e].col:'#777'}"><span class="r">R${l.r??1}</span>${l.e>=0?`<img class="ls" src="${SHIELD(l.e)}" alt="">`:''}${l.t}</li>`).join('');
+}
+
+function afterMine(){
+  if(S.over)return;
+  if(S.movesLeft<=0||!S.armies.some(a=>a.e===0&&!a.moved)){clearTimeout(autoT);autoT=setTimeout(()=>{autoT=null;endTurn()},1200)}
+  render();
+}
+function toggleHunker(){
+  if(!sel||S.cur!==0||busy||S.over||autoT||S.movesLeft<=0)return;
+  const c=cityOf(sel.i);if(!sel.hk&&!(c&&c.owner===0))return;
+  snap=JSON.stringify(S);setHunker(sel,!sel.hk);sel=null;RM=emptyReach();afterMine();
+}
+const svg=$('#map');
+svg.addEventListener('click',ev=>{
+  const t=ev.target.closest('[data-i]');if(!t||S.cur!==0||busy||S.over||autoT)return;
+  const i=+t.dataset.i;
+  if(sel&&RM.res.has(i)){const kind=RM.res.get(i);snap=kind==='attack'?null:JSON.stringify(S);const r=act(sel,i);if(r==='bump')snap=null;sel=null;RM=emptyReach();afterMine();return}
+  const a=armyAt(i);
+  if(a&&a.e===0&&!a.moved&&S.movesLeft>0&&a!==sel){sel=a;RM=reachOf(a)}else{sel=null;RM=emptyReach()}
+  render();
+});
+svg.addEventListener('mousemove',ev=>{const t=ev.target.closest('[data-i]'),i=t?+t.dataset.i:-1;if(i!==hoverI){hoverI=i;render()}});
+svg.addEventListener('mouseleave',()=>{hoverI=-1;render()});
+$('#info').addEventListener('click',ev=>{if(ev.target.closest('[data-hk]'))toggleHunker()});
+function endTurn(){clearTimeout(autoT);autoT=null;if(S.cur!==0||busy||S.over)return;sel=null;RM=emptyReach();snap=null;endOf(0);nextEmpire()}
+function undo(){if(!snap||S.cur!==0||busy)return;clearTimeout(autoT);autoT=null;S=JSON.parse(snap);snap=null;sel=null;RM=emptyReach();know();render()}
+$('#end').addEventListener('click',endTurn);
+$('#undo').addEventListener('click',undo);
+$('#new').addEventListener('click',()=>newGame(Math.floor(Math.random()*1e6)));
+$('#again').addEventListener('click',()=>newGame(Math.floor(Math.random()*1e6)));
+document.addEventListener('keydown',ev=>{if(ev.target.closest&&ev.target.closest('input,button')&&ev.key==='Enter')return;
+  if(ev.key==='Enter')endTurn();else if(ev.key==='Escape'){sel=null;RM=emptyReach();render()}else if(ev.key==='u'||ev.key==='U')undo();else if(ev.key==='h'||ev.key==='H')toggleHunker()});
+try{$('#fast').checked=localStorage.getItem('hexfront-fast')==='1'}catch(e){}
+$('#fast').addEventListener('change',()=>{try{localStorage.setItem('hexfront-fast',$('#fast').checked?'1':'0')}catch(e){}});
+newGame(Math.floor(Math.random()*1e6));
+}
+</script>
+</body>
+</html>
